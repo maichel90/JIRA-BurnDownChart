@@ -6,8 +6,8 @@ const router = Router();
  * Compute burndown series given sprint dates and flat subtask list.
  * @param {string} startDate - ISO date string (sprint start)
  * @param {string} endDate   - ISO date string (sprint end)
- * @param {Array<{key: string, status: string, resolutiondate: string|null}>} subtasks
- * @returns {{ totalSubtasks: number, series: Array<{date: string, ideal: number, actual: number}> }}
+ * @param {Array<{key: string, status: string, resolutiondate: string|null, created: string|null}>} subtasks
+ * @returns {{ totalSubtasks: number, series: Array<{date: string, ideal: number, actual: number|null, createdCount: number}> }}
  */
 export function computeBurndown(startDate, endDate, subtasks) {
   const start = new Date(startDate.slice(0, 10));
@@ -28,7 +28,15 @@ export function computeBurndown(startDate, endDate, subtasks) {
     cursor.setUTCDate(cursor.getUTCDate() + 1);
   }
 
-  const totalDays = days.length - 1 || 1; // avoid divide-by-zero for 1-day sprint
+  // Working day: Mon–Fri (check via UTC day-of-week to avoid DST issues)
+  const isWorkingDay = (dateStr) => {
+    const dow = new Date(dateStr + 'T12:00:00Z').getUTCDay(); // 0=Sun, 6=Sat
+    return dow !== 0 && dow !== 6;
+  };
+
+  // Total working days in sprint; need at least 1 as divisor
+  const totalWorkingDays = days.filter(isWorkingDay).length;
+  const workingDivisor = Math.max(totalWorkingDays - 1, 1);
 
   // Map subtask -> close date string (YYYY-MM-DD) or null
   const closeDates = sprintSubtasks.map((t) => {
@@ -44,13 +52,26 @@ export function computeBurndown(startDate, endDate, subtasks) {
   // Cut actual line at today (don't project future days)
   const cutoff = today <= end ? today.toISOString().slice(0, 10) : end.toISOString().slice(0, 10);
 
+  // Pre-compute created count per day
+  const createdByDate = {};
+  for (const t of subtasks) {
+    if (t.created) {
+      const d = t.created.slice(0, 10);
+      createdByDate[d] = (createdByDate[d] ?? 0) + 1;
+    }
+  }
+
+  // wde = working days elapsed since sprint start (increments only on Mon–Fri, day 0 not counted)
+  let wde = 0;
   const series = days.map((date, i) => {
-    const ideal = Math.round(total - (total * i) / totalDays);
+    if (i > 0 && isWorkingDay(date)) wde++;
+    const ideal = Math.round(total - (total * wde) / workingDivisor);
     const actual =
       date > cutoff
         ? null
         : total - closeDates.filter((d) => d !== null && d <= date).length;
-    return { date, ideal, actual };
+    const createdCount = createdByDate[date] ?? 0;
+    return { date, ideal, actual, createdCount };
   });
 
   return { totalSubtasks: total, series };

@@ -1,6 +1,6 @@
 import {
-  LineChart, Line, XAxis, YAxis, CartesianGrid,
-  Tooltip, Legend, ResponsiveContainer,
+  ComposedChart, Line, XAxis, YAxis, CartesianGrid,
+  Tooltip, Legend, ResponsiveContainer, ReferenceArea,
 } from 'recharts';
 import './BurndownChart.css';
 
@@ -13,6 +13,8 @@ function CustomTooltip({ active, payload, label }) {
   if (!active || !payload?.length) return null;
   const ideal = payload.find((p) => p.dataKey === 'ideal');
   const actual = payload.find((p) => p.dataKey === 'actual');
+  const created = payload.find((p) => p.dataKey === 'createdCount');
+  const createdVal = created?.value ?? payload[0]?.payload?.createdCount ?? 0;
   return (
     <div style={{ background: '#fff', border: '1px solid #dfe1e6', padding: '10px 14px', borderRadius: 4 }}>
       <p style={{ marginBottom: 4, fontWeight: 600 }}>{formatXTick(label)}</p>
@@ -20,8 +22,31 @@ function CustomTooltip({ active, payload, label }) {
       {actual && actual.value !== null && (
         <p style={{ color: '#0052cc' }}>Actual: {actual.value} subtasks</p>
       )}
+      {createdVal > 0 && (
+        <p style={{ color: '#ff7300' }}>Created today: {createdVal}</p>
+      )}
     </div>
   );
+}
+
+function CreatedBubble(props) {
+  const { cx, cy, payload } = props;
+  const count = payload?.createdCount ?? 0;
+  if (!count || payload?.actual == null) return null;
+  const r = 6 + count * 2;
+  return (
+    <g>
+      <circle cx={cx} cy={cy} r={r} fill="#ff7300" fillOpacity={0.25} stroke="#ff7300" strokeWidth={1.5} />
+      <text x={cx} y={cy + 1} textAnchor="middle" dominantBaseline="middle" fontSize={10} fontWeight={700} fill="#cc5500">
+        {count}
+      </text>
+    </g>
+  );
+}
+
+function isWeekend(dateStr) {
+  const dow = new Date(dateStr + 'T12:00:00').getDay(); // 0=Sun, 6=Sat
+  return dow === 0 || dow === 6;
 }
 
 export default function BurndownChart({ data, loading, error }) {
@@ -32,6 +57,30 @@ export default function BurndownChart({ data, loading, error }) {
     return <div className="empty">This sprint has no subtasks to chart.</div>;
   }
 
+  // Group consecutive weekend days into {x1, x2} ranges so ReferenceArea has non-zero width
+  const weekendRanges = (() => {
+    const dates = data.series.filter((s) => isWeekend(s.date)).map((s) => s.date);
+    const ranges = [];
+    let i = 0;
+    while (i < dates.length) {
+      let x1 = dates[i];
+      let x2 = dates[i];
+      while (i + 1 < dates.length) {
+        const curr = new Date(dates[i] + 'T12:00:00');
+        const next = new Date(dates[i + 1] + 'T12:00:00');
+        if ((next - curr) / 86400000 === 1) {
+          i++;
+          x2 = dates[i];
+        } else {
+          break;
+        }
+      }
+      ranges.push({ x1, x2 });
+      i++;
+    }
+    return ranges;
+  })();
+
   return (
     <div className="chart-wrapper">
       <h3>Burndown — {data.sprint.name}</h3>
@@ -40,7 +89,7 @@ export default function BurndownChart({ data, loading, error }) {
         {data.sprint.startDate} to {data.sprint.endDate}
       </p>
       <ResponsiveContainer width="100%" height={380}>
-        <LineChart data={data.series} margin={{ top: 8, right: 16, left: 0, bottom: 8 }}>
+        <ComposedChart data={data.series} margin={{ top: 8, right: 16, left: 0, bottom: 8 }}>
           <CartesianGrid strokeDasharray="3 3" stroke="#ebecf0" />
           <XAxis
             dataKey="date"
@@ -55,6 +104,16 @@ export default function BurndownChart({ data, loading, error }) {
           />
           <Tooltip content={<CustomTooltip />} />
           <Legend />
+          {weekendRanges.map(({ x1, x2 }) => (
+            <ReferenceArea
+              key={x1}
+              x1={x1}
+              x2={x2}
+              fill="#e8edf3"
+              fillOpacity={1}
+              stroke="none"
+            />
+          ))}
           <Line
             type="linear"
             dataKey="ideal"
@@ -69,11 +128,12 @@ export default function BurndownChart({ data, loading, error }) {
             dataKey="actual"
             stroke="#0052cc"
             strokeWidth={2.5}
-            dot={{ r: 3, fill: '#0052cc' }}
+            dot={<CreatedBubble />}
+            activeDot={{ r: 4 }}
             connectNulls={false}
             name="Actual"
           />
-        </LineChart>
+        </ComposedChart>
       </ResponsiveContainer>
     </div>
   );

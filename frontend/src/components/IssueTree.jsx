@@ -1,6 +1,12 @@
 import { useState } from 'react';
 import './IssueTree.css';
 
+const TODAY = new Date().toISOString().slice(0, 10);
+
+function isCreatedToday(created) {
+  return created && created.slice(0, 10) === TODAY;
+}
+
 const STATUS_COLORS = {
   done: '#006644',
   indeterminate: '#0052cc',
@@ -17,7 +23,7 @@ function StatusBadge({ category, label }) {
 }
 
 function StoryRow({ story }) {
-  const [open, setOpen] = useState(true);
+  const [open, setOpen] = useState(false);
   const doneCount = story.subtasks.filter((s) => s.statusCategory === 'done').length;
   const total = story.subtasks.length;
 
@@ -34,6 +40,7 @@ function StoryRow({ story }) {
         <span className="issue-key">{story.key}</span>
         <span className="issue-summary">{story.summary}</span>
         <StatusBadge category={story.statusCategory} label={story.status} />
+        {isCreatedToday(story.created) && <span className="new-today-badge">new today</span>}
         {total > 0 && (
           <span className="subtask-count">{doneCount}/{total} subtasks</span>
         )}
@@ -49,6 +56,7 @@ function StoryRow({ story }) {
               <span className="issue-key subtask-key">{sub.key}</span>
               <span className="issue-summary">{sub.summary}</span>
               <StatusBadge category={sub.statusCategory} label={sub.status} />
+              {isCreatedToday(sub.created) && <span className="new-today-badge">new today</span>}
               {sub.resolutiondate && (
                 <span className="resolution-date">
                   closed {sub.resolutiondate.slice(0, 10)}

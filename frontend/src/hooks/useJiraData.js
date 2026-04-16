@@ -79,24 +79,33 @@ export function useSprintIssues(sprintId) {
   const [issues, setIssues] = useState([]);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState(null);
+  const [fetched, setFetched] = useState(false);
 
+  // Reset when sprint changes so the button re-appears
   useEffect(() => {
-    if (!sprintId) { setIssues([]); return; }
+    setIssues([]);
+    setFetched(false);
+    setError(null);
+  }, [sprintId]);
+
+  const fetchIssues = useCallback(async () => {
+    if (!sprintId) return;
     setLoading(true);
     setError(null);
     setIssues([]);
-
-    fetch(`${API}/api/sprint/${sprintId}/issues`)
-      .then((res) => {
-        if (!res.ok) throw new Error(`HTTP ${res.status}`);
-        return res.json();
-      })
-      .then(setIssues)
-      .catch((e) => setError(e.message))
-      .finally(() => setLoading(false));
+    try {
+      const res = await fetch(`${API}/api/sprint/${sprintId}/issues`);
+      if (!res.ok) throw new Error(`HTTP ${res.status}`);
+      setIssues(await res.json());
+      setFetched(true);
+    } catch (e) {
+      setError(e.message);
+    } finally {
+      setLoading(false);
+    }
   }, [sprintId]);
 
-  return { issues, loading, error };
+  return { issues, loading, error, fetched, fetchIssues };
 }
 
 export function useBurndown(sprintId, refreshToken) {

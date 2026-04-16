@@ -36,6 +36,7 @@ router.get('/sprint/:sprintId/issues', async (req, res) => {
         summary: issue.fields.summary,
         status: issue.fields.status?.name ?? 'Unknown',
         statusCategory: issue.fields.status?.statusCategory?.key ?? 'new',
+        created: issue.fields.created ?? null,
         subtasks,
       });
     }

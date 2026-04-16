@@ -1,0 +1,69 @@
+.kpi-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(170px, 1fr));
+  gap: 14px;
+}
+
+.kpi-card {
+  background: #fff;
+  border-radius: 8px;
+  padding: 16px 18px;
+  box-shadow: 0 1px 3px rgba(0,0,0,0.08);
+  display: flex;
+  align-items: flex-start;
+  gap: 12px;
+  border-left: 4px solid;
+  transition: box-shadow 0.15s;
+}
+
+.kpi-card:hover {
+  box-shadow: 0 3px 8px rgba(0,0,0,0.12);
+}
+
+/* Color variants — border + icon tint */
+.kpi-green  { border-color: #36b37e; }
+.kpi-blue   { border-color: #0052cc; }
+.kpi-red    { border-color: #de350b; }
+.kpi-orange { border-color: #ff7300; }
+.kpi-gray   { border-color: #97a0af; }
+
+.kpi-icon {
+  font-size: 1.25rem;
+  line-height: 1;
+  margin-top: 2px;
+  flex-shrink: 0;
+}
+
+.kpi-green  .kpi-icon { color: #36b37e; }
+.kpi-blue   .kpi-icon { color: #0052cc; }
+.kpi-red    .kpi-icon { color: #de350b; }
+.kpi-orange .kpi-icon { color: #ff7300; }
+.kpi-gray   .kpi-icon { color: #97a0af; }
+
+.kpi-body {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+}
+
+.kpi-value {
+  font-size: 1.4rem;
+  font-weight: 700;
+  color: #172b4d;
+  line-height: 1.1;
+}
+
+.kpi-label {
+  font-size: 0.75rem;
+  font-weight: 600;
+  color: #6b778c;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+}
+
+.kpi-sub {
+  font-size: 0.75rem;
+  color: #97a0af;
+  margin-top: 2px;
+}

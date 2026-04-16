@@ -107,6 +107,19 @@
   color: #97a0af;
 }
 
+.new-today-badge {
+  font-size: 0.68rem;
+  font-weight: 700;
+  padding: 2px 6px;
+  border-radius: 10px;
+  background: #fff0e6;
+  color: #cc5500;
+  border: 1px solid #ff7300;
+  white-space: nowrap;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+}
+
 .resolution-date {
   font-size: 0.72rem;
   color: #97a0af;

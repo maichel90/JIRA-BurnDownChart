@@ -70,6 +70,26 @@ test('computeBurndown: subtask closed before sprint start is excluded', () => {
   assert.equal(result.series[2].actual, 1); // day 3: T-2 still open
 });
 
+test('computeBurndown: ideal line stays flat on weekends', () => {
+  // Span: Fri Apr 17 → Sat Apr 18 → Sun Apr 19 → Mon Apr 20 → Tue Apr 21
+  // Working days: Fri, Mon, Tue (3 working days → 2 working-day intervals)
+  // ideal should be: 4 → 4 (Sat flat) → 4 (Sun flat) → 2 (Mon -2) → 0 (Tue -2)
+  const subtasks = [
+    { key: 'T-1', status: 'new', resolutiondate: null },
+    { key: 'T-2', status: 'new', resolutiondate: null },
+    { key: 'T-3', status: 'new', resolutiondate: null },
+    { key: 'T-4', status: 'new', resolutiondate: null },
+  ];
+  const result = computeBurndown('2026-04-17', '2026-04-21', subtasks);
+
+  const byDate = Object.fromEntries(result.series.map((s) => [s.date, s.ideal]));
+  assert.equal(byDate['2026-04-17'], 4); // Fri — start
+  assert.equal(byDate['2026-04-18'], 4); // Sat — no change
+  assert.equal(byDate['2026-04-19'], 4); // Sun — no change
+  assert.equal(byDate['2026-04-20'], 2); // Mon — drops
+  assert.equal(byDate['2026-04-21'], 0); // Tue — reaches 0
+});
+
 test('computeBurndown: future sprint days have null actual', () => {
   const today = new Date().toISOString().slice(0, 10);
   const tomorrow = new Date(Date.now() + 86400000).toISOString().slice(0, 10);

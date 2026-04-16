@@ -175,3 +175,25 @@ body {
 .main-placeholder p {
   font-size: 0.95rem;
 }
+
+/* ── Load issues button ──────────────────────────── */
+.load-issues-wrap {
+  display: flex;
+  justify-content: center;
+}
+
+.load-issues-btn {
+  padding: 10px 28px;
+  background: #0052cc;
+  color: #fff;
+  border: none;
+  border-radius: 4px;
+  font-size: 0.9rem;
+  font-weight: 600;
+  cursor: pointer;
+  transition: background 0.15s;
+}
+
+.load-issues-btn:hover {
+  background: #0747a6;
+}

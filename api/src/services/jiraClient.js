@@ -50,7 +50,7 @@ export async function getSprintIssues(sprintId) {
 
   while (pages < MAX_PAGES) {
     const res = await axios.get(
-      `${host}/rest/agile/1.0/sprint/${sprintId}/issue?fields=summary,issuetype,status,subtasks&startAt=${startAt}&maxResults=${pageSize}`,
+      `${host}/rest/agile/1.0/sprint/${sprintId}/issue?fields=summary,issuetype,status,subtasks,created&startAt=${startAt}&maxResults=${pageSize}`,
       { auth }
     );
     if (!res.data.issues?.length) break;
@@ -66,7 +66,7 @@ export async function getSprintIssues(sprintId) {
 
 export async function getSubtaskDetails(issueKey) {
   const res = await axios.get(
-    `${host}/rest/api/3/issue/${issueKey}?fields=summary,status,resolutiondate,issuetype`,
+    `${host}/rest/api/3/issue/${issueKey}?fields=summary,status,resolutiondate,issuetype,created`,
     { auth }
   );
   const f = res.data.fields;
@@ -76,6 +76,7 @@ export async function getSubtaskDetails(issueKey) {
     status: f.status?.name ?? 'Unknown',
     statusCategory: f?.status?.statusCategory?.key ?? 'new',
     resolutiondate: f.resolutiondate ?? null,
+    created: f.created ?? null,
   };
 }
 
@@ -86,7 +87,7 @@ export async function getSprintById(sprintId) {
 
 export async function getIssueDetails(issueKey) {
   const res = await axios.get(
-    `${host}/rest/api/3/issue/${issueKey}?fields=status,resolutiondate`,
+    `${host}/rest/api/3/issue/${issueKey}?fields=status,resolutiondate,created`,
     { auth }
   );
   const f = res.data.fields;
@@ -94,5 +95,6 @@ export async function getIssueDetails(issueKey) {
     key: issueKey,
     status: f?.status?.statusCategory?.key ?? 'new',
     resolutiondate: f.resolutiondate ?? null,
+    created: f.created ?? null,
   };
 }

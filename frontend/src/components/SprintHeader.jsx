@@ -1,7 +1,7 @@
 import './SprintHeader.css';
 
 function formatDate(iso) {
-  return new Date(iso + 'T12:00:00').toLocaleDateString(undefined, {
+  return new Date(iso.slice(0, 10) + 'T12:00:00').toLocaleDateString(undefined, {
     year: 'numeric', month: 'short', day: 'numeric',
   });
 }

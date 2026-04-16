@@ -1,0 +1,200 @@
+{
+  "info": {
+    "name": "BurndownChart - Jira API",
+    "description": "Todos los endpoints de Jira Cloud usados por el BurndownChart. Usa las variables de entorno: JIRA_HOST, JIRA_EMAIL, JIRA_API_TOKEN.",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+  },
+  "variable": [
+    {
+      "key": "JIRA_HOST",
+      "value": "https://yourcompany.atlassian.net",
+      "description": "URL base de tu instancia Jira Cloud (sin slash final)"
+    },
+    {
+      "key": "JIRA_EMAIL",
+      "value": "you@yourcompany.com",
+      "description": "Email de tu cuenta Jira"
+    },
+    {
+      "key": "JIRA_API_TOKEN",
+      "value": "xxxxxxxxxxxxxxxx",
+      "description": "API Token de Jira (generar en https://id.atlassian.com/manage-profile/security/api-tokens)"
+    },
+    {
+      "key": "PROJECT_KEY",
+      "value": "ABC",
+      "description": "Clave del proyecto Jira (ej: ABC, MYPROJECT)"
+    },
+    {
+      "key": "BOARD_ID",
+      "value": "1",
+      "description": "ID del board (obtenido del request 'Get Boards by Project')"
+    },
+    {
+      "key": "SPRINT_ID",
+      "value": "1",
+      "description": "ID del sprint activo (obtenido del request 'Get Active Sprint')"
+    },
+    {
+      "key": "ISSUE_KEY",
+      "value": "ABC-123",
+      "description": "Clave de una subtarea (ej: ABC-123)"
+    }
+  ],
+  "auth": {
+    "type": "basic",
+    "basic": [
+      { "key": "username", "value": "{{JIRA_EMAIL}}", "type": "string" },
+      { "key": "password", "value": "{{JIRA_API_TOKEN}}", "type": "string" }
+    ]
+  },
+  "item": [
+    {
+      "name": "1. Projects",
+      "item": [
+        {
+          "name": "Get All Projects",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{JIRA_HOST}}/rest/api/3/project/search?maxResults=100",
+              "host": ["{{JIRA_HOST}}"],
+              "path": ["rest", "api", "3", "project", "search"],
+              "query": [
+                {
+                  "key": "maxResults",
+                  "value": "100",
+                  "description": "Máximo de proyectos a retornar"
+                }
+              ]
+            },
+            "description": "Lista todos los proyectos accesibles. Equivalente a jiraClient.getProjects().\n\nRespuesta relevante: `values[].key` y `values[].name`"
+          }
+        }
+      ]
+    },
+    {
+      "name": "2. Boards",
+      "item": [
+        {
+          "name": "Get Boards by Project",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{JIRA_HOST}}/rest/agile/1.0/board?projectKeyOrId={{PROJECT_KEY}}&maxResults=10",
+              "host": ["{{JIRA_HOST}}"],
+              "path": ["rest", "agile", "1.0", "board"],
+              "query": [
+                {
+                  "key": "projectKeyOrId",
+                  "value": "{{PROJECT_KEY}}",
+                  "description": "Clave o ID del proyecto"
+                },
+                {
+                  "key": "maxResults",
+                  "value": "10"
+                }
+              ]
+            },
+            "description": "Obtiene los boards de un proyecto. Parte de jiraClient.getActiveSprint().\n\nGuarda el `values[0].id` en la variable BOARD_ID para el siguiente request."
+          }
+        }
+      ]
+    },
+    {
+      "name": "3. Sprints",
+      "item": [
+        {
+          "name": "Get Active Sprint",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{JIRA_HOST}}/rest/agile/1.0/board/{{BOARD_ID}}/sprint?state=active",
+              "host": ["{{JIRA_HOST}}"],
+              "path": ["rest", "agile", "1.0", "board", "{{BOARD_ID}}", "sprint"],
+              "query": [
+                {
+                  "key": "state",
+                  "value": "active",
+                  "description": "Filtra por sprints activos"
+                }
+              ]
+            },
+            "description": "Obtiene el sprint activo de un board. Parte de jiraClient.getActiveSprint().\n\nGuarda `values[0].id` en SPRINT_ID para los requests de issues y detalles."
+          }
+        },
+        {
+          "name": "Get Sprint by ID",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{JIRA_HOST}}/rest/agile/1.0/sprint/{{SPRINT_ID}}",
+              "host": ["{{JIRA_HOST}}"],
+              "path": ["rest", "agile", "1.0", "sprint", "{{SPRINT_ID}}"]
+            },
+            "description": "Obtiene los detalles de un sprint por ID (nombre, startDate, endDate, estado). Equivalente a jiraClient.getSprintById().\n\nCampos relevantes: `name`, `startDate`, `endDate`, `state`"
+          }
+        }
+      ]
+    },
+    {
+      "name": "4. Issues",
+      "item": [
+        {
+          "name": "Get Sprint Issues (page 1)",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{JIRA_HOST}}/rest/agile/1.0/sprint/{{SPRINT_ID}}/issue?fields=subtasks&startAt=0&maxResults=50",
+              "host": ["{{JIRA_HOST}}"],
+              "path": ["rest", "agile", "1.0", "sprint", "{{SPRINT_ID}}", "issue"],
+              "query": [
+                {
+                  "key": "fields",
+                  "value": "subtasks",
+                  "description": "Solo pedimos el campo subtasks para eficiencia"
+                },
+                {
+                  "key": "startAt",
+                  "value": "0",
+                  "description": "Offset de paginación"
+                },
+                {
+                  "key": "maxResults",
+                  "value": "50",
+                  "description": "Tamaño de página (máximo recomendado: 50)"
+                }
+              ]
+            },
+            "description": "Obtiene las historias/issues del sprint con sus subtareas. Equivalente a jiraClient.getSprintIssues().\n\nCampos relevantes: `issues[].fields.subtasks[].key` — las claves de subtareas que luego se usan en Get Issue Details."
+          }
+        },
+        {
+          "name": "Get Issue Details (subtask)",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{JIRA_HOST}}/rest/api/3/issue/{{ISSUE_KEY}}?fields=status,resolutiondate",
+              "host": ["{{JIRA_HOST}}"],
+              "path": ["rest", "api", "3", "issue", "{{ISSUE_KEY}}"],
+              "query": [
+                {
+                  "key": "fields",
+                  "value": "status,resolutiondate",
+                  "description": "Solo pedimos status y resolutiondate para el cálculo del burndown"
+                }
+              ]
+            },
+            "description": "Obtiene el estado y fecha de cierre de una subtarea. Equivalente a jiraClient.getIssueDetails().\n\nCampos relevantes:\n- `fields.status.statusCategory.key` → 'done' | 'indeterminate' | 'new'\n- `fields.resolutiondate` → fecha ISO de cierre (null si no está cerrada)"
+          }
+        }
+      ]
+    }
+  ]
+}

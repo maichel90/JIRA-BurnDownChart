@@ -1,6 +1,7 @@
 import { useState, useCallback } from 'react';
 import { useProjects, useBoards, useActiveSprint, useSprintIssues, useBurndown } from './hooks/useJiraData.js';
 import SprintHeader from './components/SprintHeader.jsx';
+import SprintKPIs from './components/SprintKPIs.jsx';
 import IssueTree from './components/IssueTree.jsx';
 import BurndownChart from './components/BurndownChart.jsx';
 
@@ -12,7 +13,7 @@ export default function App() {
   const { projects, loading: projectsLoading, error: projectsError, refresh: refreshProjects } = useProjects();
   const { boards, loading: boardsLoading, error: boardsError } = useBoards(selectedProject);
   const { sprint, loading: sprintLoading, error: sprintError } = useActiveSprint(selectedBoard);
-  const { issues, loading: issuesLoading, error: issuesError } = useSprintIssues(sprint?.id);
+  const { issues, loading: issuesLoading, error: issuesError, fetched: issuesFetched, fetchIssues } = useSprintIssues(sprint?.id);
   const { data: burndownData, loading: burndownLoading, error: burndownError } = useBurndown(
     sprint?.id,
     refreshToken
@@ -105,6 +106,9 @@ export default function App() {
 
             {sprintError && <div className="error">Failed to load sprint: {sprintError}</div>}
 
+            {/* KPI cards */}
+            <SprintKPIs burndownData={burndownData} issues={issues} />
+
             {/* Burndown chart */}
             <BurndownChart
               data={burndownData}
@@ -113,6 +117,13 @@ export default function App() {
             />
 
             {/* Issue tree */}
+            {!issuesFetched && !issuesLoading && (
+              <div className="load-issues-wrap">
+                <button className="load-issues-btn" onClick={fetchIssues}>
+                  Load stories &amp; subtasks
+                </button>
+              </div>
+            )}
             <IssueTree
               issues={issues}
               loading={issuesLoading}
