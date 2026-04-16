@@ -1,5 +1,5 @@
 import { Router } from 'express';
-import { getProjects, getActiveSprint } from '../services/jiraClient.js';
+import { getProjects, getBoards, getActiveSprint } from '../services/jiraClient.js';
 
 const router = Router();
 
@@ -12,11 +12,20 @@ router.get('/projects', async (_req, res) => {
   }
 });
 
-router.get('/projects/:projectKey/sprint/active', async (req, res) => {
+router.get('/projects/:projectKey/boards', async (req, res) => {
   try {
-    const sprint = await getActiveSprint(req.params.projectKey);
+    const boards = await getBoards(req.params.projectKey);
+    res.json(boards);
+  } catch (err) {
+    res.status(502).json({ error: 'Failed to fetch boards from Jira', detail: err.message });
+  }
+});
+
+router.get('/boards/:boardId/sprint/active', async (req, res) => {
+  try {
+    const sprint = await getActiveSprint(req.params.boardId);
     if (!sprint) {
-      return res.status(404).json({ error: 'No active sprint found for this project' });
+      return res.status(404).json({ error: 'No active sprint found for this board' });
     }
     res.json(sprint);
   } catch (err) {

@@ -26,18 +26,42 @@ export function useProjects() {
   return { projects, loading, error, refresh: fetchProjects };
 }
 
-export function useActiveSprint(projectKey) {
+export function useBoards(projectKey) {
+  const [boards, setBoards] = useState([]);
+  const [loading, setLoading] = useState(false);
+  const [error, setError] = useState(null);
+
+  useEffect(() => {
+    if (!projectKey) { setBoards([]); return; }
+    setLoading(true);
+    setError(null);
+    setBoards([]);
+
+    fetch(`${API}/api/projects/${projectKey}/boards`)
+      .then((res) => {
+        if (!res.ok) throw new Error(`HTTP ${res.status}`);
+        return res.json();
+      })
+      .then(setBoards)
+      .catch((e) => setError(e.message))
+      .finally(() => setLoading(false));
+  }, [projectKey]);
+
+  return { boards, loading, error };
+}
+
+export function useActiveSprint(boardId) {
   const [sprint, setSprint] = useState(null);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState(null);
 
   useEffect(() => {
-    if (!projectKey) return;
+    if (!boardId) { setSprint(null); return; }
     setLoading(true);
     setError(null);
     setSprint(null);
 
-    fetch(`${API}/api/projects/${projectKey}/sprint/active`)
+    fetch(`${API}/api/boards/${boardId}/sprint/active`)
       .then((res) => {
         if (res.status === 404) return null;
         if (!res.ok) throw new Error(`HTTP ${res.status}`);
@@ -46,7 +70,7 @@ export function useActiveSprint(projectKey) {
       .then(setSprint)
       .catch((e) => setError(e.message))
       .finally(() => setLoading(false));
-  }, [projectKey]);
+  }, [boardId]);
 
   return { sprint, loading, error };
 }

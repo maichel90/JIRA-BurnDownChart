@@ -1,0 +1,33 @@
+.board-selector {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  margin-top: 12px;
+  flex-wrap: wrap;
+}
+
+.board-selector label {
+  font-weight: 600;
+  font-size: 0.9rem;
+}
+
+.board-selector select {
+  padding: 8px 12px;
+  border: 2px solid #dfe1e6;
+  border-radius: 4px;
+  font-size: 0.95rem;
+  background: #fff;
+  cursor: pointer;
+  min-width: 200px;
+}
+
+.board-selector select:focus {
+  outline: none;
+  border-color: #0052cc;
+}
+
+.board-selector select:disabled {
+  background: #f4f5f7;
+  cursor: not-allowed;
+  color: #97a0af;
+}

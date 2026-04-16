@@ -20,16 +20,15 @@ export async function getProjects() {
   return res.data.values.map((p) => ({ key: p.key, name: p.name }));
 }
 
-export async function getActiveSprint(projectKey) {
-  // Get boards for this project
-  const boardsRes = await axios.get(
-    `${host}/rest/agile/1.0/board?projectKeyOrId=${projectKey}&maxResults=10`,
+export async function getBoards(projectKey) {
+  const res = await axios.get(
+    `${host}/rest/agile/1.0/board?projectKeyOrId=${projectKey}&maxResults=50`,
     { auth }
   );
-  const boards = boardsRes.data.values;
-  if (!boards.length) return null;
+  return res.data.values.map((b) => ({ id: b.id, name: b.name, type: b.type }));
+}
 
-  const boardId = boards[0].id;
+export async function getActiveSprint(boardId) {
   const sprintsRes = await axios.get(
     `${host}/rest/agile/1.0/board/${boardId}/sprint?state=active`,
     { auth }

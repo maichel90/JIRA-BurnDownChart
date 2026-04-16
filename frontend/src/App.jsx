@@ -1,26 +1,34 @@
 import { useState, useCallback } from 'react';
-import { useProjects, useActiveSprint, useBurndown } from './hooks/useJiraData.js';
+import { useProjects, useBoards, useActiveSprint, useBurndown } from './hooks/useJiraData.js';
 import ProjectSelector from './components/ProjectSelector.jsx';
+import BoardSelector from './components/BoardSelector.jsx';
 import SprintHeader from './components/SprintHeader.jsx';
 import BurndownChart from './components/BurndownChart.jsx';
 
 export default function App() {
   const [selectedProject, setSelectedProject] = useState(null);
+  const [selectedBoard, setSelectedBoard] = useState(null);
   const [refreshToken, setRefreshToken] = useState(0);
 
   const { projects, loading: projectsLoading, error: projectsError, refresh: refreshProjects } = useProjects();
-  const { sprint, loading: sprintLoading, error: sprintError } = useActiveSprint(selectedProject);
+  const { boards, loading: boardsLoading, error: boardsError } = useBoards(selectedProject);
+  const { sprint, loading: sprintLoading, error: sprintError } = useActiveSprint(selectedBoard);
   const { data: burndownData, loading: burndownLoading, error: burndownError } = useBurndown(
     sprint?.id,
     refreshToken
   );
+
+  const handleProjectSelect = useCallback((projectKey) => {
+    setSelectedProject(projectKey);
+    setSelectedBoard(null); // reset board when project changes
+  }, []);
 
   const handleRefresh = useCallback(() => {
     refreshProjects();
     setRefreshToken((t) => t + 1);
   }, [refreshProjects]);
 
-  const isLoading = projectsLoading || sprintLoading || burndownLoading;
+  const isLoading = projectsLoading || boardsLoading || sprintLoading || burndownLoading;
 
   return (
     <div className="app">
@@ -28,6 +36,9 @@ export default function App() {
 
       {projectsError && (
         <div className="error">Failed to load projects: {projectsError}</div>
+      )}
+      {boardsError && (
+        <div className="error">Failed to load boards: {boardsError}</div>
       )}
       {sprintError && (
         <div className="error">Failed to load sprint: {sprintError}</div>
@@ -37,15 +48,24 @@ export default function App() {
         projects={projects}
         loading={isLoading}
         selected={selectedProject}
-        onSelect={setSelectedProject}
+        onSelect={handleProjectSelect}
         onRefresh={handleRefresh}
       />
 
       {selectedProject && (
+        <BoardSelector
+          boards={boards}
+          loading={boardsLoading}
+          selected={selectedBoard}
+          onSelect={setSelectedBoard}
+        />
+      )}
+
+      {selectedBoard && (
         <SprintHeader sprint={sprint} loading={sprintLoading} />
       )}
 
-      {selectedProject && sprint && (
+      {selectedBoard && sprint && (
         <BurndownChart
           data={burndownData}
           loading={burndownLoading}
@@ -53,8 +73,8 @@ export default function App() {
         />
       )}
 
-      {selectedProject && !sprintLoading && !sprint && !sprintError && (
-        <div className="empty">Select a project with an active sprint to see the chart.</div>
+      {selectedBoard && !sprintLoading && !sprint && !sprintError && (
+        <div className="empty">No active sprint found for this board.</div>
       )}
     </div>
   );
