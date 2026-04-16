@@ -1,0 +1,76 @@
+import { useState, useEffect, useCallback } from 'react';
+
+const API = ''; // uses Vite proxy in dev; in Docker, calls go to /api directly
+
+export function useProjects() {
+  const [projects, setProjects] = useState([]);
+  const [loading, setLoading] = useState(true);
+  const [error, setError] = useState(null);
+
+  const fetchProjects = useCallback(async () => {
+    setLoading(true);
+    setError(null);
+    try {
+      const res = await fetch(`${API}/api/projects`);
+      if (!res.ok) throw new Error(`HTTP ${res.status}`);
+      setProjects(await res.json());
+    } catch (e) {
+      setError(e.message);
+    } finally {
+      setLoading(false);
+    }
+  }, []);
+
+  useEffect(() => { fetchProjects(); }, [fetchProjects]);
+
+  return { projects, loading, error, refresh: fetchProjects };
+}
+
+export function useActiveSprint(projectKey) {
+  const [sprint, setSprint] = useState(null);
+  const [loading, setLoading] = useState(false);
+  const [error, setError] = useState(null);
+
+  useEffect(() => {
+    if (!projectKey) return;
+    setLoading(true);
+    setError(null);
+    setSprint(null);
+
+    fetch(`${API}/api/projects/${projectKey}/sprint/active`)
+      .then((res) => {
+        if (res.status === 404) return null;
+        if (!res.ok) throw new Error(`HTTP ${res.status}`);
+        return res.json();
+      })
+      .then(setSprint)
+      .catch((e) => setError(e.message))
+      .finally(() => setLoading(false));
+  }, [projectKey]);
+
+  return { sprint, loading, error };
+}
+
+export function useBurndown(sprintId, refreshToken) {
+  const [data, setData] = useState(null);
+  const [loading, setLoading] = useState(false);
+  const [error, setError] = useState(null);
+
+  useEffect(() => {
+    if (!sprintId) return;
+    setLoading(true);
+    setError(null);
+    setData(null);
+
+    fetch(`${API}/api/burndown/${sprintId}`)
+      .then((res) => {
+        if (!res.ok) throw new Error(`HTTP ${res.status}`);
+        return res.json();
+      })
+      .then(setData)
+      .catch((e) => setError(e.message))
+      .finally(() => setLoading(false));
+  }, [sprintId, refreshToken]);
+
+  return { data, loading, error };
+}
