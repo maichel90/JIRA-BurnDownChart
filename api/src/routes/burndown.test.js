@@ -55,6 +55,21 @@ test('computeBurndown: empty subtasks returns all-zero series', () => {
   });
 });
 
+test('computeBurndown: subtask closed before sprint start is excluded', () => {
+  const subtasks = [
+    { key: 'T-1', status: 'done', resolutiondate: '2026-03-31T18:00:00.000Z' }, // day before sprint
+    { key: 'T-2', status: 'new', resolutiondate: null },
+    { key: 'T-3', status: 'done', resolutiondate: '2026-04-02T10:00:00.000Z' }, // within sprint
+  ];
+  const result = computeBurndown('2026-04-01', '2026-04-03', subtasks);
+
+  // T-1 closed before sprint start → excluded → total is 2, not 3
+  assert.equal(result.totalSubtasks, 2);
+  assert.equal(result.series[0].actual, 2); // day 1: T-2 and T-3 open
+  assert.equal(result.series[1].actual, 1); // day 2: T-3 closed
+  assert.equal(result.series[2].actual, 1); // day 3: T-2 still open
+});
+
 test('computeBurndown: future sprint days have null actual', () => {
   const today = new Date().toISOString().slice(0, 10);
   const tomorrow = new Date(Date.now() + 86400000).toISOString().slice(0, 10);

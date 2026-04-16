@@ -13,7 +13,12 @@ export function computeBurndown(startDate, endDate, subtasks) {
   const start = new Date(startDate.slice(0, 10));
   const end = new Date(endDate.slice(0, 10));
   const today = new Date(new Date().toISOString().slice(0, 10));
-  const total = subtasks.length;
+  // Exclude subtasks closed before the sprint started — they were never part of the sprint work
+  const sprintSubtasks = subtasks.filter((t) => {
+    if (!t.resolutiondate) return true;
+    return t.resolutiondate.slice(0, 10) >= startDate.slice(0, 10);
+  });
+  const total = sprintSubtasks.length;
 
   // Build list of days from start to end
   const days = [];
@@ -26,7 +31,7 @@ export function computeBurndown(startDate, endDate, subtasks) {
   const totalDays = days.length - 1 || 1; // avoid divide-by-zero for 1-day sprint
 
   // Map subtask -> close date string (YYYY-MM-DD) or null
-  const closeDates = subtasks.map((t) => {
+  const closeDates = sprintSubtasks.map((t) => {
     if (t.resolutiondate) return t.resolutiondate.slice(0, 10);
     if (t.status === 'done') {
       // fallback: use today capped at sprint end
