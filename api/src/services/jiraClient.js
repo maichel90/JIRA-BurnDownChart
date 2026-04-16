@@ -50,16 +50,33 @@ export async function getSprintIssues(sprintId) {
 
   while (pages < MAX_PAGES) {
     const res = await axios.get(
-      `${host}/rest/agile/1.0/sprint/${sprintId}/issue?fields=subtasks&startAt=${startAt}&maxResults=${pageSize}`,
+      `${host}/rest/agile/1.0/sprint/${sprintId}/issue?fields=summary,issuetype,status,subtasks&startAt=${startAt}&maxResults=${pageSize}`,
       { auth }
     );
     if (!res.data.issues?.length) break;
-    issues.push(...res.data.issues);
+    // Only keep stories/tasks (not subtasks themselves)
+    const stories = res.data.issues.filter((i) => !i.fields.issuetype?.subtask);
+    issues.push(...stories);
     pages++;
     if (issues.length >= (res.data.total ?? 0)) break;
     startAt += pageSize;
   }
   return issues;
+}
+
+export async function getSubtaskDetails(issueKey) {
+  const res = await axios.get(
+    `${host}/rest/api/3/issue/${issueKey}?fields=summary,status,resolutiondate,issuetype`,
+    { auth }
+  );
+  const f = res.data.fields;
+  return {
+    key: issueKey,
+    summary: f.summary,
+    status: f.status?.name ?? 'Unknown',
+    statusCategory: f?.status?.statusCategory?.key ?? 'new',
+    resolutiondate: f.resolutiondate ?? null,
+  };
 }
 
 export async function getSprintById(sprintId) {

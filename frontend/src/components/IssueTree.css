@@ -1,0 +1,116 @@
+.issue-tree {
+  margin-top: 24px;
+  background: #fff;
+  border-radius: 6px;
+  padding: 24px;
+  box-shadow: 0 1px 3px rgba(0,0,0,0.08);
+}
+
+.issue-tree h3 {
+  font-size: 1rem;
+  color: #172b4d;
+  margin-bottom: 6px;
+}
+
+.tree-meta {
+  font-size: 0.82rem;
+  color: #6b778c;
+  margin-bottom: 16px;
+}
+
+/* Story row */
+.story-row {
+  border-left: 3px solid #dfe1e6;
+  margin-bottom: 6px;
+  border-radius: 0 4px 4px 0;
+}
+
+.story-header {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 8px 12px;
+  background: #f4f5f7;
+  border-radius: 0 4px 4px 0;
+  flex-wrap: wrap;
+}
+
+.story-header:hover {
+  background: #ebecf0;
+}
+
+.toggle-icon {
+  font-size: 0.75rem;
+  color: #6b778c;
+  width: 12px;
+  flex-shrink: 0;
+}
+
+/* Subtask list */
+.subtask-list {
+  border-left: 2px solid #ebecf0;
+  margin-left: 20px;
+}
+
+.subtask-row {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 6px 12px;
+  flex-wrap: wrap;
+  border-bottom: 1px solid #f4f5f7;
+}
+
+.subtask-row:last-child {
+  border-bottom: none;
+}
+
+/* Shared */
+.issue-key {
+  font-size: 0.78rem;
+  font-weight: 700;
+  color: #0052cc;
+  white-space: nowrap;
+  font-family: monospace;
+}
+
+.subtask-key {
+  color: #5243aa;
+}
+
+.issue-summary {
+  font-size: 0.88rem;
+  color: #172b4d;
+  flex: 1;
+  min-width: 150px;
+}
+
+.status-badge {
+  font-size: 0.72rem;
+  font-weight: 600;
+  padding: 2px 7px;
+  border-radius: 10px;
+  border: 1px solid;
+  white-space: nowrap;
+  text-transform: uppercase;
+  letter-spacing: 0.03em;
+}
+
+.subtask-count {
+  font-size: 0.75rem;
+  color: #6b778c;
+  white-space: nowrap;
+  margin-left: auto;
+}
+
+.subtask-count.no-subtasks {
+  font-style: italic;
+  color: #97a0af;
+}
+
+.resolution-date {
+  font-size: 0.72rem;
+  color: #97a0af;
+  white-space: nowrap;
+  margin-left: auto;
+}

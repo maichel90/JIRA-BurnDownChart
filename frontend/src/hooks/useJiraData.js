@@ -75,6 +75,30 @@ export function useActiveSprint(boardId) {
   return { sprint, loading, error };
 }
 
+export function useSprintIssues(sprintId) {
+  const [issues, setIssues] = useState([]);
+  const [loading, setLoading] = useState(false);
+  const [error, setError] = useState(null);
+
+  useEffect(() => {
+    if (!sprintId) { setIssues([]); return; }
+    setLoading(true);
+    setError(null);
+    setIssues([]);
+
+    fetch(`${API}/api/sprint/${sprintId}/issues`)
+      .then((res) => {
+        if (!res.ok) throw new Error(`HTTP ${res.status}`);
+        return res.json();
+      })
+      .then(setIssues)
+      .catch((e) => setError(e.message))
+      .finally(() => setLoading(false));
+  }, [sprintId]);
+
+  return { issues, loading, error };
+}
+
 export function useBurndown(sprintId, refreshToken) {
   const [data, setData] = useState(null);
   const [loading, setLoading] = useState(false);

@@ -1,8 +1,9 @@
 import { useState, useCallback } from 'react';
-import { useProjects, useBoards, useActiveSprint, useBurndown } from './hooks/useJiraData.js';
+import { useProjects, useBoards, useActiveSprint, useSprintIssues, useBurndown } from './hooks/useJiraData.js';
 import ProjectSelector from './components/ProjectSelector.jsx';
 import BoardSelector from './components/BoardSelector.jsx';
 import SprintHeader from './components/SprintHeader.jsx';
+import IssueTree from './components/IssueTree.jsx';
 import BurndownChart from './components/BurndownChart.jsx';
 
 export default function App() {
@@ -13,6 +14,7 @@ export default function App() {
   const { projects, loading: projectsLoading, error: projectsError, refresh: refreshProjects } = useProjects();
   const { boards, loading: boardsLoading, error: boardsError } = useBoards(selectedProject);
   const { sprint, loading: sprintLoading, error: sprintError } = useActiveSprint(selectedBoard);
+  const { issues, loading: issuesLoading, error: issuesError } = useSprintIssues(sprint?.id);
   const { data: burndownData, loading: burndownLoading, error: burndownError } = useBurndown(
     sprint?.id,
     refreshToken
@@ -28,7 +30,7 @@ export default function App() {
     setRefreshToken((t) => t + 1);
   }, [refreshProjects]);
 
-  const isLoading = projectsLoading || boardsLoading || sprintLoading || burndownLoading;
+  const isLoading = projectsLoading || boardsLoading || sprintLoading || issuesLoading || burndownLoading;
 
   return (
     <div className="app">
@@ -39,6 +41,9 @@ export default function App() {
       )}
       {boardsError && (
         <div className="error">Failed to load boards: {boardsError}</div>
+      )}
+      {issuesError && (
+        <div className="error">Failed to load issues: {issuesError}</div>
       )}
       {sprintError && (
         <div className="error">Failed to load sprint: {sprintError}</div>
@@ -63,6 +68,14 @@ export default function App() {
 
       {selectedBoard && (
         <SprintHeader sprint={sprint} loading={sprintLoading} />
+      )}
+
+      {selectedBoard && sprint && (
+        <IssueTree
+          issues={issues}
+          loading={issuesLoading}
+          error={issuesError}
+        />
       )}
 
       {selectedBoard && sprint && (
