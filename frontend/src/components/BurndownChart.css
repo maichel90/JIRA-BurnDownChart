@@ -1,0 +1,19 @@
+.chart-wrapper {
+  margin-top: 24px;
+  background: #fff;
+  border-radius: 6px;
+  padding: 24px;
+  box-shadow: 0 1px 3px rgba(0,0,0,0.08);
+}
+
+.chart-wrapper h3 {
+  font-size: 1rem;
+  margin-bottom: 16px;
+  color: #172b4d;
+}
+
+.chart-meta {
+  font-size: 0.82rem;
+  color: #6b778c;
+  margin-bottom: 16px;
+}
