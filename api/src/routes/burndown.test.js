@@ -1,0 +1,56 @@
+import { strict as assert } from 'node:assert';
+import { test } from 'node:test';
+import { computeBurndown } from './burndown.js';
+
+test('computeBurndown: all subtasks open, ideal line decrements linearly', () => {
+  const subtasks = [
+    { key: 'T-1', status: 'new', resolutiondate: null },
+    { key: 'T-2', status: 'new', resolutiondate: null },
+    { key: 'T-3', status: 'new', resolutiondate: null },
+  ];
+  const result = computeBurndown('2026-04-01', '2026-04-03', subtasks);
+
+  assert.equal(result.totalSubtasks, 3);
+  assert.equal(result.series.length, 3);
+  assert.equal(result.series[0].date, '2026-04-01');
+  assert.equal(result.series[0].ideal, 3);
+  assert.equal(result.series[2].ideal, 0);
+  assert.equal(result.series[0].actual, 3);
+});
+
+test('computeBurndown: subtask closed on day 2 reduces actual', () => {
+  const subtasks = [
+    { key: 'T-1', status: 'done', resolutiondate: '2026-04-02T10:00:00.000Z' },
+    { key: 'T-2', status: 'new', resolutiondate: null },
+  ];
+  const result = computeBurndown('2026-04-01', '2026-04-03', subtasks);
+
+  assert.equal(result.series[0].actual, 2); // day 1: both open
+  assert.equal(result.series[1].actual, 1); // day 2: T-1 closed
+  assert.equal(result.series[2].actual, 1); // day 3: still 1 open
+});
+
+test('computeBurndown: done subtask with no resolutiondate uses today fallback', () => {
+  const today = new Date().toISOString().slice(0, 10);
+  const subtasks = [
+    { key: 'T-1', status: 'done', resolutiondate: null },
+    { key: 'T-2', status: 'new', resolutiondate: null },
+  ];
+  // sprint ends tomorrow so today is within sprint
+  const tomorrow = new Date(Date.now() + 86400000).toISOString().slice(0, 10);
+  const yesterday = new Date(Date.now() - 86400000).toISOString().slice(0, 10);
+  const result = computeBurndown(yesterday, tomorrow, subtasks);
+
+  const todayEntry = result.series.find((s) => s.date === today);
+  assert.ok(todayEntry, `Expected entry for today (${today})`);
+  assert.equal(todayEntry.actual, 1); // T-1 closed today, T-2 still open
+});
+
+test('computeBurndown: empty subtasks returns all-zero series', () => {
+  const result = computeBurndown('2026-04-01', '2026-04-03', []);
+  assert.equal(result.totalSubtasks, 0);
+  result.series.forEach((s) => {
+    assert.equal(s.ideal, 0);
+    assert.equal(s.actual, 0);
+  });
+});
