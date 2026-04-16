@@ -1,7 +1,8 @@
 import { strict as assert } from 'node:assert';
 import { test, mock } from 'node:test';
 
-// Mock jiraClient before importing router
+// These tests call service mock functions directly to verify data contracts.
+// They do not exercise the HTTP layer or the route handler logic.
 const mockGetProjects = mock.fn(async () => [
   { key: 'ABC', name: 'Alpha Project' },
 ]);
