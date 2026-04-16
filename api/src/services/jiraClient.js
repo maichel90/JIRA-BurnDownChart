@@ -9,6 +9,12 @@ const auth = {
   password: token,
 };
 
+if (!host || !email || !token) {
+  throw new Error(
+    'Missing required env vars: JIRA_HOST, JIRA_EMAIL, JIRA_API_TOKEN must all be set'
+  );
+}
+
 export async function getProjects() {
   const res = await axios.get(`${host}/rest/api/3/project/search?maxResults=100`, { auth });
   return res.data.values.map((p) => ({ key: p.key, name: p.name }));
@@ -40,13 +46,18 @@ export async function getSprintIssues(sprintId) {
   const pageSize = 50;
   const issues = [];
 
-  while (true) {
+  const MAX_PAGES = 20;
+  let pages = 0;
+
+  while (pages < MAX_PAGES) {
     const res = await axios.get(
       `${host}/rest/agile/1.0/sprint/${sprintId}/issue?fields=subtasks&startAt=${startAt}&maxResults=${pageSize}`,
       { auth }
     );
+    if (!res.data.issues?.length) break;
     issues.push(...res.data.issues);
-    if (issues.length >= res.data.total) break;
+    pages++;
+    if (issues.length >= (res.data.total ?? 0)) break;
     startAt += pageSize;
   }
   return issues;
@@ -54,13 +65,13 @@ export async function getSprintIssues(sprintId) {
 
 export async function getIssueDetails(issueKey) {
   const res = await axios.get(
-    `${host}/rest/api/3/issue/${issueKey}?fields=summary,status,resolutiondate`,
+    `${host}/rest/api/3/issue/${issueKey}?fields=status,resolutiondate`,
     { auth }
   );
   const f = res.data.fields;
   return {
     key: issueKey,
-    status: f.status.statusCategory.key, // 'done' | 'indeterminate' | 'new'
-    resolutiondate: f.resolutiondate,
+    status: f?.status?.statusCategory?.key ?? 'new',
+    resolutiondate: f.resolutiondate ?? null,
   };
 }
