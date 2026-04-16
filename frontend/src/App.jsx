@@ -1,7 +1,5 @@
 import { useState, useCallback } from 'react';
 import { useProjects, useBoards, useActiveSprint, useSprintIssues, useBurndown } from './hooks/useJiraData.js';
-import ProjectSelector from './components/ProjectSelector.jsx';
-import BoardSelector from './components/BoardSelector.jsx';
 import SprintHeader from './components/SprintHeader.jsx';
 import IssueTree from './components/IssueTree.jsx';
 import BurndownChart from './components/BurndownChart.jsx';
@@ -21,8 +19,8 @@ export default function App() {
   );
 
   const handleProjectSelect = useCallback((projectKey) => {
-    setSelectedProject(projectKey);
-    setSelectedBoard(null); // reset board when project changes
+    setSelectedProject(projectKey || null);
+    setSelectedBoard(null);
   }, []);
 
   const handleRefresh = useCallback(() => {
@@ -31,64 +29,100 @@ export default function App() {
   }, [refreshProjects]);
 
   const isLoading = projectsLoading || boardsLoading || sprintLoading || issuesLoading || burndownLoading;
+  const hasContent = selectedBoard && sprint;
 
   return (
-    <div className="app">
-      <h1>Sprint Burndown Chart</h1>
+    <div className="layout">
 
-      {projectsError && (
-        <div className="error">Failed to load projects: {projectsError}</div>
-      )}
-      {boardsError && (
-        <div className="error">Failed to load boards: {boardsError}</div>
-      )}
-      {issuesError && (
-        <div className="error">Failed to load issues: {issuesError}</div>
-      )}
-      {sprintError && (
-        <div className="error">Failed to load sprint: {sprintError}</div>
-      )}
+      {/* ── Sidebar ── */}
+      <aside className="sidebar">
+        <div>
+          <div className="sidebar-title">
+            Burndown Chart
+            <span>Jira Sprint Tracker</span>
+          </div>
+        </div>
 
-      <ProjectSelector
-        projects={projects}
-        loading={isLoading}
-        selected={selectedProject}
-        onSelect={handleProjectSelect}
-        onRefresh={handleRefresh}
-      />
+        <div className="sidebar-section">
+          <label htmlFor="project-select">Project</label>
+          <select
+            id="project-select"
+            value={selectedProject || ''}
+            onChange={(e) => handleProjectSelect(e.target.value)}
+            disabled={projectsLoading}
+          >
+            <option value="">— select project —</option>
+            {projects.map((p) => (
+              <option key={p.key} value={p.key}>
+                {p.name} ({p.key})
+              </option>
+            ))}
+          </select>
+          {projectsError && <span style={{ fontSize: '0.75rem', color: '#ff8f73' }}>{projectsError}</span>}
+        </div>
 
-      {selectedProject && (
-        <BoardSelector
-          boards={boards}
-          loading={boardsLoading}
-          selected={selectedBoard}
-          onSelect={setSelectedBoard}
-        />
-      )}
+        {selectedProject && (
+          <div className="sidebar-section">
+            <label htmlFor="board-select">Board</label>
+            <select
+              id="board-select"
+              value={selectedBoard || ''}
+              onChange={(e) => setSelectedBoard(e.target.value ? Number(e.target.value) : null)}
+              disabled={boardsLoading || !boards.length}
+            >
+              <option value="">— select board —</option>
+              {boards.map((b) => (
+                <option key={b.id} value={b.id}>
+                  {b.name} ({b.type})
+                </option>
+              ))}
+            </select>
+            {boardsError && <span style={{ fontSize: '0.75rem', color: '#ff8f73' }}>{boardsError}</span>}
+          </div>
+        )}
 
-      {selectedBoard && (
-        <SprintHeader sprint={sprint} loading={sprintLoading} />
-      )}
+        <div className="sidebar-refresh">
+          <button onClick={handleRefresh} disabled={isLoading}>
+            {isLoading ? 'Loading…' : '↻ Refresh'}
+          </button>
+        </div>
+      </aside>
 
-      {selectedBoard && sprint && (
-        <IssueTree
-          issues={issues}
-          loading={issuesLoading}
-          error={issuesError}
-        />
-      )}
+      {/* ── Main ── */}
+      <main className="main">
+        {!hasContent ? (
+          <div className="main-placeholder">
+            <svg width="64" height="64" viewBox="0 0 24 24" fill="none" stroke="#172b4d" strokeWidth="1.2">
+              <polyline points="22 12 18 12 15 21 9 3 6 12 2 12" />
+            </svg>
+            <p>Select a project and board to view the sprint burndown</p>
+          </div>
+        ) : (
+          <div className="main-content">
 
-      {selectedBoard && sprint && (
-        <BurndownChart
-          data={burndownData}
-          loading={burndownLoading}
-          error={burndownError}
-        />
-      )}
+            {/* Sprint title */}
+            <SprintHeader sprint={sprint} loading={sprintLoading} />
 
-      {selectedBoard && !sprintLoading && !sprint && !sprintError && (
-        <div className="empty">No active sprint found for this board.</div>
-      )}
+            {sprintError && <div className="error">Failed to load sprint: {sprintError}</div>}
+
+            {/* Burndown chart */}
+            <BurndownChart
+              data={burndownData}
+              loading={burndownLoading}
+              error={burndownError}
+            />
+
+            {/* Issue tree */}
+            <IssueTree
+              issues={issues}
+              loading={issuesLoading}
+              error={issuesError}
+            />
+
+          </div>
+        )}
+      </main>
+
     </div>
   );
 }
