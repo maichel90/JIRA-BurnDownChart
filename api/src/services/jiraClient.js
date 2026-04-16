@@ -63,6 +63,11 @@ export async function getSprintIssues(sprintId) {
   return issues;
 }
 
+export async function getSprintById(sprintId) {
+  const res = await axios.get(`${host}/rest/agile/1.0/sprint/${sprintId}`, { auth });
+  return res.data;
+}
+
 export async function getIssueDetails(issueKey) {
   const res = await axios.get(
     `${host}/rest/api/3/issue/${issueKey}?fields=status,resolutiondate`,

@@ -54,3 +54,15 @@ test('computeBurndown: empty subtasks returns all-zero series', () => {
     assert.equal(s.actual, 0);
   });
 });
+
+test('computeBurndown: future sprint days have null actual', () => {
+  const today = new Date().toISOString().slice(0, 10);
+  const tomorrow = new Date(Date.now() + 86400000).toISOString().slice(0, 10);
+  const yesterday = new Date(Date.now() - 86400000).toISOString().slice(0, 10);
+  const subtasks = [{ key: 'T-1', status: 'new', resolutiondate: null }];
+  const result = computeBurndown(yesterday, tomorrow, subtasks);
+
+  const tomorrowEntry = result.series.find((s) => s.date === tomorrow);
+  assert.ok(tomorrowEntry, 'Expected entry for tomorrow');
+  assert.equal(tomorrowEntry.actual, null);
+});

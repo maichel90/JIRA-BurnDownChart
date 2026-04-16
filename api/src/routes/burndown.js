@@ -1,5 +1,4 @@
 import { Router } from 'express';
-import axios from 'axios';
 
 const router = Router();
 
@@ -21,7 +20,7 @@ export function computeBurndown(startDate, endDate, subtasks) {
   const cursor = new Date(start);
   while (cursor <= end) {
     days.push(cursor.toISOString().slice(0, 10));
-    cursor.setDate(cursor.getDate() + 1);
+    cursor.setUTCDate(cursor.getUTCDate() + 1);
   }
 
   const totalDays = days.length - 1 || 1; // avoid divide-by-zero for 1-day sprint
@@ -54,19 +53,17 @@ export function computeBurndown(startDate, endDate, subtasks) {
 
 router.get('/burndown/:sprintId', async (req, res) => {
   const { sprintId } = req.params;
-  const host = process.env.JIRA_HOST;
-  const auth = {
-    username: process.env.JIRA_EMAIL,
-    password: process.env.JIRA_API_TOKEN,
-  };
+
+  if (!/^\d+$/.test(sprintId)) {
+    return res.status(400).json({ error: 'sprintId must be a positive integer' });
+  }
 
   try {
     // Lazy import to avoid module-load-time env var check during tests
-    const { getSprintIssues, getIssueDetails } = await import('../services/jiraClient.js');
+    const { getSprintById, getSprintIssues, getIssueDetails } = await import('../services/jiraClient.js');
 
     // 1. Get sprint dates
-    const sprintRes = await axios.get(`${host}/rest/agile/1.0/sprint/${sprintId}`, { auth });
-    const sprint = sprintRes.data;
+    const sprint = await getSprintById(sprintId);
 
     // 2. Get stories in sprint
     const issues = await getSprintIssues(sprintId);
@@ -102,6 +99,10 @@ router.get('/burndown/:sprintId', async (req, res) => {
       series,
     });
   } catch (err) {
+    const status = err.response?.status;
+    if (status === 404) {
+      return res.status(404).json({ error: 'Sprint not found', detail: err.message });
+    }
     res.status(502).json({ error: 'Failed to compute burndown', detail: err.message });
   }
 });
