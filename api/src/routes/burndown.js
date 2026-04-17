@@ -39,15 +39,10 @@ export function computeBurndown(startDate, endDate, subtasks) {
   const workingDivisor = Math.max(totalWorkingDays - 1, 1);
 
   // Map subtask -> close date string (YYYY-MM-DD) or null
-  const closeDates = sprintSubtasks.map((t) => {
-    if (t.resolutiondate) return t.resolutiondate.slice(0, 10);
-    if (t.status === 'done') {
-      // fallback: use today capped at sprint end
-      const fallback = today <= end ? today : end;
-      return fallback.toISOString().slice(0, 10);
-    }
-    return null;
-  });
+  // Only subtasks with an actual resolutiondate count as closed
+  const closeDates = sprintSubtasks.map((t) =>
+    t.resolutiondate ? t.resolutiondate.slice(0, 10) : null
+  );
 
   // Cut actual line at today (don't project future days)
   const cutoff = today <= end ? today.toISOString().slice(0, 10) : end.toISOString().slice(0, 10);

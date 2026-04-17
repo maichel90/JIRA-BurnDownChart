@@ -134,14 +134,12 @@ Los sábados y domingos el contador `wde` no incrementa → la línea ideal perm
 Representa las subtareas que siguen abiertas al final de cada día:
 
 ```
-actual(día) = total - cantidad de subtareas cerradas en o antes de ese día
+actual(día) = total - cantidad de subtareas con resolutiondate ≤ ese día
 ```
 
+Solo cuentan subtareas que tienen `resolutiondate` real en Jira. Una subtarea con status `done` pero sin `resolutiondate` (puede ocurrir en cierres manuales o migraciones) se trata como **abierta** — no se asume ninguna fecha de cierre.
+
 Solo se calcula hasta el día de hoy. Los días futuros reciben `null` — la línea se corta y no se proyecta hacia adelante.
-
-**Fallback para subtareas done sin fecha de cierre:**
-
-Ocasionalmente Jira devuelve una subtarea con status `done` pero sin `resolutiondate` (puede ocurrir en migraciones o cierres manuales). En ese caso se usa la fecha de hoy como fecha de cierre, capada al fin del sprint.
 
 ### Subtareas creadas por día (createdCount)
 
@@ -248,6 +246,17 @@ Cada punto de la línea Actual se reemplaza por un `CreatedBubble`:
 - Si ese día no hubo subtareas creadas → invisible (no dibuja nada)
 - Si hubo creaciones → círculo naranja semitransparente con el número en el centro
 - El radio crece: `r = 6 + count × 2` (más creaciones = círculo más grande)
+
+### Badge de estado en el árbol de issues
+
+El badge de estado de cada subtarea muestra visualmente si está contabilizada en el gráfico:
+
+| Condición | Badge |
+|---|---|
+| Tiene `resolutiondate` | Fondo de color (verde / azul / gris según categoría) |
+| No tiene `resolutiondate` | Sin fondo (transparente) — abierta en el gráfico |
+
+Esto permite identificar de un vistazo qué subtareas ya "bajaron" la línea actual y cuáles siguen pendientes, incluso si su status en Jira es `done` pero sin fecha de cierre registrada.
 
 ### Corte de la línea actual
 

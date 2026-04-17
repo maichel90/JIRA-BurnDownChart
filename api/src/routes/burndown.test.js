@@ -30,20 +30,19 @@ test('computeBurndown: subtask closed on day 2 reduces actual', () => {
   assert.equal(result.series[2].actual, 1); // day 3: still 1 open
 });
 
-test('computeBurndown: done subtask with no resolutiondate uses today fallback', () => {
+test('computeBurndown: done subtask with no resolutiondate is not counted as closed', () => {
   const today = new Date().toISOString().slice(0, 10);
   const subtasks = [
-    { key: 'T-1', status: 'done', resolutiondate: null },
+    { key: 'T-1', status: 'done', resolutiondate: null }, // done but no date → still open in burndown
     { key: 'T-2', status: 'new', resolutiondate: null },
   ];
-  // sprint ends tomorrow so today is within sprint
   const tomorrow = new Date(Date.now() + 86400000).toISOString().slice(0, 10);
   const yesterday = new Date(Date.now() - 86400000).toISOString().slice(0, 10);
   const result = computeBurndown(yesterday, tomorrow, subtasks);
 
   const todayEntry = result.series.find((s) => s.date === today);
   assert.ok(todayEntry, `Expected entry for today (${today})`);
-  assert.equal(todayEntry.actual, 1); // T-1 closed today, T-2 still open
+  assert.equal(todayEntry.actual, 2); // neither T-1 nor T-2 has resolutiondate → both open
 });
 
 test('computeBurndown: empty subtasks returns all-zero series', () => {
