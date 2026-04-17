@@ -20,6 +20,11 @@ export function computeBurndown(startDate, endDate, subtasks) {
   });
   const total = sprintSubtasks.length;
 
+  // Ideal scope: only subtasks that existed at sprint start (created before or on startDate)
+  const idealTotal = sprintSubtasks.filter(
+    (t) => !t.created || t.created <= startDate
+  ).length;
+
   // Build list of days from start to end
   const days = [];
   const cursor = new Date(start);
@@ -47,29 +52,42 @@ export function computeBurndown(startDate, endDate, subtasks) {
   // Cut actual line at today (don't project future days)
   const cutoff = today <= end ? today.toISOString().slice(0, 10) : end.toISOString().slice(0, 10);
 
-  // Pre-compute created count per day
+  // Pre-compute created count per day — only subtasks created after sprint start
   const createdByDate = {};
   for (const t of subtasks) {
-    if (t.created) {
+    if (t.created && t.created > startDate) {
       const d = t.created.slice(0, 10);
       createdByDate[d] = (createdByDate[d] ?? 0) + 1;
     }
   }
 
+  // scopeCreepByDate: subtasks created after sprint start, cumulative per day
+  const scopeCreepByDate = {};
+  for (const t of sprintSubtasks) {
+    if (t.created && t.created > startDate) {
+      const d = t.created.slice(0, 10);
+      scopeCreepByDate[d] = (scopeCreepByDate[d] ?? 0) + 1;
+    }
+  }
+
   // wde = working days elapsed since sprint start (increments only on Mon–Fri, day 0 not counted)
   let wde = 0;
+  let cumulativeScopeCreep = 0;
   const series = days.map((date, i) => {
     if (i > 0 && isWorkingDay(date)) wde++;
-    const ideal = Math.round(total - (total * wde) / workingDivisor);
+    cumulativeScopeCreep += scopeCreepByDate[date] ?? 0;
+    const ideal = Math.round(idealTotal - (idealTotal * wde) / workingDivisor);
+    const closed = closeDates.filter((d) => d !== null && d <= date).length;
     const actual =
       date > cutoff
         ? null
-        : total - closeDates.filter((d) => d !== null && d <= date).length;
+        : idealTotal - closed + cumulativeScopeCreep;
     const createdCount = createdByDate[date] ?? 0;
-    return { date, ideal, actual, createdCount };
+    const closedCount = closeDates.filter((d) => d !== null && d === date).length;
+    return { date, ideal, actual, createdCount, closedCount };
   });
 
-  return { totalSubtasks: total, series };
+  return { totalSubtasks: total, idealTotal, series };
 }
 
 router.get('/burndown/:sprintId', async (req, res) => {
@@ -104,7 +122,7 @@ router.get('/burndown/:sprintId', async (req, res) => {
     }
 
     // 5. Compute burndown
-    const { totalSubtasks, series } = computeBurndown(
+    const { totalSubtasks, idealTotal, series } = computeBurndown(
       sprint.startDate,
       sprint.endDate,
       subtasks
@@ -117,6 +135,7 @@ router.get('/burndown/:sprintId', async (req, res) => {
         endDate: sprint.endDate.slice(0, 10),
       },
       totalSubtasks,
+      idealTotal,
       series,
     });
   } catch (err) {

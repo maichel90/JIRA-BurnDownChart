@@ -101,6 +101,22 @@ test('computeBurndown: ideal line stays flat on weekends', () => {
   assert.equal(byDate['2026-04-21'], 0); // Tue — reaches 0
 });
 
+test('computeBurndown: ideal ignores scope creep, actual accumulates it', () => {
+  const subtasks = [
+    { key: 'T-1', status: 'new', resolutiondate: null, created: '2026-04-01T08:00:00.000Z' }, // before sprint start
+    { key: 'T-2', status: 'done', resolutiondate: '2026-04-02T11:00:00.000Z', created: '2026-04-01T08:00:00.000Z' }, // closed day 2
+    { key: 'T-3', status: 'new', resolutiondate: null, created: '2026-04-02T10:00:00.000Z' }, // scope creep day 2
+  ];
+  // sprint starts at 09:00 → T-1 and T-2 existed before → idealTotal = 2
+  const result = computeBurndown('2026-04-01T09:00:00.000Z', '2026-04-03', subtasks);
+
+  assert.equal(result.totalSubtasks, 3);
+  assert.equal(result.series[0].ideal, 2);  // ideal starts at 2
+  assert.equal(result.series[0].actual, 2); // actual starts at idealTotal (2)
+  assert.equal(result.series[1].actual, 2); // day 2: -1 closed + 1 added = 2
+  assert.equal(result.series[2].actual, 2); // day 3: no change
+});
+
 test('computeBurndown: future sprint days have null actual', () => {
   const today = new Date().toISOString().slice(0, 10);
   const tomorrow = new Date(Date.now() + 86400000).toISOString().slice(0, 10);

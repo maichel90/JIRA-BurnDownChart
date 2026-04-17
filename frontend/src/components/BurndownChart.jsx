@@ -1,6 +1,6 @@
 import {
   ComposedChart, Line, XAxis, YAxis, CartesianGrid,
-  Tooltip, Legend, ResponsiveContainer, ReferenceArea,
+  Tooltip, ResponsiveContainer, ReferenceArea,
 } from 'recharts';
 import './BurndownChart.css';
 
@@ -14,16 +14,21 @@ function CustomTooltip({ active, payload, label }) {
   const ideal = payload.find((p) => p.dataKey === 'ideal');
   const actual = payload.find((p) => p.dataKey === 'actual');
   const created = payload.find((p) => p.dataKey === 'createdCount');
-  const createdVal = created?.value ?? payload[0]?.payload?.createdCount ?? 0;
+  const p0 = payload[0]?.payload ?? {};
+  const createdVal = p0.createdCount ?? 0;
+  const closedVal  = p0.closedCount  ?? 0;
   return (
-    <div style={{ background: '#fff', border: '1px solid #dfe1e6', padding: '10px 14px', borderRadius: 4 }}>
-      <p style={{ marginBottom: 4, fontWeight: 600 }}>{formatXTick(label)}</p>
-      {ideal && <p style={{ color: '#97a0af' }}>Ideal: {ideal.value} subtasks</p>}
+    <div style={{ background: '#fff', border: '1px solid #dfe1e6', padding: '10px 14px', borderRadius: 4, minWidth: 160 }}>
+      <p style={{ marginBottom: 6, fontWeight: 600 }}>{formatXTick(label)}</p>
+      {ideal && <p style={{ color: '#97a0af', marginBottom: 2 }}>Ideal: {ideal.value} remaining</p>}
       {actual && actual.value !== null && (
-        <p style={{ color: '#0052cc' }}>Actual: {actual.value} subtasks</p>
+        <p style={{ color: '#0052cc', marginBottom: 2 }}>Actual: {actual.value} remaining</p>
+      )}
+      {closedVal > 0 && (
+        <p style={{ color: '#36b37e', marginBottom: 2 }}>Closed today: {closedVal}</p>
       )}
       {createdVal > 0 && (
-        <p style={{ color: '#ff7300' }}>Created today: {createdVal}</p>
+        <p style={{ color: '#ff7300', marginBottom: 2 }}>Created today: {createdVal}</p>
       )}
     </div>
   );
@@ -47,6 +52,38 @@ function CreatedBubble(props) {
 function isWeekend(dateStr) {
   const dow = new Date(dateStr + 'T12:00:00').getDay(); // 0=Sun, 6=Sat
   return dow === 0 || dow === 6;
+}
+
+function CustomLegend({ data }) {
+  const series = data.series ?? [];
+  const lastActual = [...series].reverse().find((s) => s.actual != null);
+  const closed = lastActual != null ? data.idealTotal - lastActual.actual : 0;
+  const scopeCreep = data.totalSubtasks - data.idealTotal;
+
+  return (
+    <div className="chart-legend">
+      <span className="chart-legend-item">
+        <span className="chart-legend-line chart-legend-ideal" />
+        Ideal
+      </span>
+      <span className="chart-legend-item">
+        <span className="chart-legend-line chart-legend-actual" />
+        Actual
+      </span>
+      <span className="chart-legend-sep" />
+      <span className="chart-legend-stat">
+        <strong>{closed}</strong> closed
+      </span>
+      <span className="chart-legend-stat">
+        <strong>{data.idealTotal}</strong> original scope
+      </span>
+      {scopeCreep > 0 && (
+        <span className="chart-legend-stat chart-legend-creep">
+          <strong>+{scopeCreep}</strong> added during sprint
+        </span>
+      )}
+    </div>
+  );
 }
 
 export default function BurndownChart({ data, loading, error }) {
@@ -103,7 +140,6 @@ export default function BurndownChart({ data, loading, error }) {
             label={{ value: 'Subtasks remaining', angle: -90, position: 'insideLeft', offset: 10, style: { fontSize: 12 } }}
           />
           <Tooltip content={<CustomTooltip />} />
-          <Legend />
           {weekendRanges.map(({ x1, x2 }) => (
             <ReferenceArea
               key={x1}
@@ -135,6 +171,7 @@ export default function BurndownChart({ data, loading, error }) {
           />
         </ComposedChart>
       </ResponsiveContainer>
+      <CustomLegend data={data} />
     </div>
   );
 }
