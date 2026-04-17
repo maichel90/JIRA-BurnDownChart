@@ -16,7 +16,7 @@ export function computeBurndown(startDate, endDate, subtasks) {
   // Exclude subtasks closed before the sprint started — they were never part of the sprint work
   const sprintSubtasks = subtasks.filter((t) => {
     if (!t.resolutiondate) return true;
-    return t.resolutiondate.slice(0, 10) >= startDate.slice(0, 10);
+    return t.resolutiondate >= startDate; // full ISO comparison preserves time-of-day
   });
   const total = sprintSubtasks.length;
 

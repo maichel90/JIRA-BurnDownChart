@@ -70,6 +70,18 @@ test('computeBurndown: subtask closed before sprint start is excluded', () => {
   assert.equal(result.series[2].actual, 1); // day 3: T-2 still open
 });
 
+test('computeBurndown: subtask closed same day but before sprint start time is excluded', () => {
+  // Sprint starts at 10:00, subtask closed at 08:00 same day → excluded
+  const subtasks = [
+    { key: 'T-1', status: 'done', resolutiondate: '2026-04-01T08:00:00.000Z' }, // before 10:00 start
+    { key: 'T-2', status: 'new', resolutiondate: null },
+  ];
+  const result = computeBurndown('2026-04-01T10:00:00.000Z', '2026-04-03', subtasks);
+
+  assert.equal(result.totalSubtasks, 1); // T-1 excluded
+  assert.equal(result.series[0].actual, 1);
+});
+
 test('computeBurndown: ideal line stays flat on weekends', () => {
   // Span: Fri Apr 17 → Sat Apr 18 → Sun Apr 19 → Mon Apr 20 → Tue Apr 21
   // Working days: Fri, Mon, Tue (3 working days → 2 working-day intervals)

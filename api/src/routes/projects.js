@@ -1,5 +1,5 @@
 import { Router } from 'express';
-import { getProjects, getBoards, getActiveSprint } from '../services/jiraClient.js';
+import { getProjects, getBoards, getActiveSprint, getSprints } from '../services/jiraClient.js';
 
 const router = Router();
 
@@ -30,6 +30,15 @@ router.get('/boards/:boardId/sprint/active', async (req, res) => {
     res.json(sprint);
   } catch (err) {
     res.status(502).json({ error: 'Failed to fetch sprint from Jira', detail: err.message });
+  }
+});
+
+router.get('/boards/:boardId/sprints', async (req, res) => {
+  try {
+    const sprints = await getSprints(req.params.boardId);
+    res.json(sprints);
+  } catch (err) {
+    res.status(502).json({ error: 'Failed to fetch sprints from Jira', detail: err.message });
   }
 });
 

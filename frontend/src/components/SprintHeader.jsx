@@ -13,7 +13,9 @@ export default function SprintHeader({ sprint, loading }) {
   return (
     <div className="sprint-header">
       <h2>{sprint.name}</h2>
-      <span className="sprint-badge">active</span>
+      <span className={`sprint-badge sprint-badge--${sprint.state ?? 'active'}`}>
+        {sprint.state ?? 'active'}
+      </span>
       <span className="sprint-dates">
         {formatDate(sprint.startDate)} &rarr; {formatDate(sprint.endDate)}
       </span>

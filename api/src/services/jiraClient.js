@@ -37,7 +37,41 @@ export async function getActiveSprint(boardId) {
   if (!sprints.length) return null;
 
   const s = sprints[0];
-  return { id: s.id, name: s.name, startDate: s.startDate, endDate: s.endDate };
+  return { id: s.id, name: s.name, startDate: s.startDate, endDate: s.endDate, state: 'active' };
+}
+
+export async function getSprints(boardId) {
+  const map = (s) => ({
+    id: s.id,
+    name: s.name,
+    startDate: s.startDate,
+    endDate: s.endDate,
+    state: s.state,
+  });
+
+  // Active sprint
+  const activeRes = await axios.get(
+    `${host}/rest/agile/1.0/board/${boardId}/sprint?state=active`,
+    { auth }
+  );
+  const active = activeRes.data.values.map(map);
+
+  // Get total closed sprints, then jump to the last page to get the 20 most recent
+  const countRes = await axios.get(
+    `${host}/rest/agile/1.0/board/${boardId}/sprint?state=closed&maxResults=1`,
+    { auth }
+  );
+  const total = countRes.data.total ?? 0;
+  const startAt = Math.max(0, total - 20);
+
+  const closedRes = await axios.get(
+    `${host}/rest/agile/1.0/board/${boardId}/sprint?state=closed&startAt=${startAt}&maxResults=20`,
+    { auth }
+  );
+  // Jira returns them ascending — reverse so most recent is first
+  const closed = closedRes.data.values.map(map).reverse();
+
+  return [...active, ...closed];
 }
 
 export async function getSprintIssues(sprintId) {

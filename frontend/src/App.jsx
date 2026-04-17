@@ -1,5 +1,5 @@
-import { useState, useCallback } from 'react';
-import { useProjects, useBoards, useActiveSprint, useSprintIssues, useBurndown } from './hooks/useJiraData.js';
+import { useState, useCallback, useEffect } from 'react';
+import { useProjects, useBoards, useSprints, useSprintIssues, useBurndown } from './hooks/useJiraData.js';
 import SprintHeader from './components/SprintHeader.jsx';
 import SprintKPIs from './components/SprintKPIs.jsx';
 import IssueTree from './components/IssueTree.jsx';
@@ -8,20 +8,31 @@ import BurndownChart from './components/BurndownChart.jsx';
 export default function App() {
   const [selectedProject, setSelectedProject] = useState(null);
   const [selectedBoard, setSelectedBoard] = useState(null);
+  const [selectedSprintId, setSelectedSprintId] = useState(null);
   const [refreshToken, setRefreshToken] = useState(0);
 
   const { projects, loading: projectsLoading, error: projectsError, refresh: refreshProjects } = useProjects();
   const { boards, loading: boardsLoading, error: boardsError } = useBoards(selectedProject);
-  const { sprint, loading: sprintLoading, error: sprintError } = useActiveSprint(selectedBoard);
-  const { issues, loading: issuesLoading, error: issuesError, fetched: issuesFetched, fetchIssues } = useSprintIssues(sprint?.id);
+  const { sprints, loading: sprintsLoading } = useSprints(selectedBoard);
+
+  // Auto-select the active sprint when sprints load
+  useEffect(() => {
+    if (!sprints.length) { setSelectedSprintId(null); return; }
+    const active = sprints.find((s) => s.state === 'active');
+    setSelectedSprintId(active ? active.id : sprints[0].id);
+  }, [sprints]);
+
+  const sprint = sprints.find((s) => s.id === selectedSprintId) ?? null;
+  const { issues, loading: issuesLoading, error: issuesError } = useSprintIssues(selectedSprintId);
   const { data: burndownData, loading: burndownLoading, error: burndownError } = useBurndown(
-    sprint?.id,
+    selectedSprintId,
     refreshToken
   );
 
   const handleProjectSelect = useCallback((projectKey) => {
     setSelectedProject(projectKey || null);
     setSelectedBoard(null);
+    setSelectedSprintId(null);
   }, []);
 
   const handleRefresh = useCallback(() => {
@@ -29,8 +40,8 @@ export default function App() {
     setRefreshToken((t) => t + 1);
   }, [refreshProjects]);
 
-  const isLoading = projectsLoading || boardsLoading || sprintLoading || issuesLoading || burndownLoading;
-  const hasContent = selectedBoard && sprint;
+  const isLoading = projectsLoading || boardsLoading || sprintsLoading || issuesLoading || burndownLoading;
+  const hasContent = selectedBoard && selectedSprintId;
 
   return (
     <div className="layout">
@@ -68,7 +79,10 @@ export default function App() {
             <select
               id="board-select"
               value={selectedBoard || ''}
-              onChange={(e) => setSelectedBoard(e.target.value ? Number(e.target.value) : null)}
+              onChange={(e) => {
+                setSelectedBoard(e.target.value ? Number(e.target.value) : null);
+                setSelectedSprintId(null);
+              }}
               disabled={boardsLoading || !boards.length}
             >
               <option value="">— select board —</option>
@@ -79,6 +93,25 @@ export default function App() {
               ))}
             </select>
             {boardsError && <span style={{ fontSize: '0.75rem', color: '#ff8f73' }}>{boardsError}</span>}
+          </div>
+        )}
+
+        {selectedBoard && (
+          <div className="sidebar-section">
+            <label htmlFor="sprint-select">Sprint</label>
+            <select
+              id="sprint-select"
+              value={selectedSprintId || ''}
+              onChange={(e) => setSelectedSprintId(e.target.value ? Number(e.target.value) : null)}
+              disabled={sprintsLoading || !sprints.length}
+            >
+              <option value="">— select sprint —</option>
+              {sprints.map((s) => (
+                <option key={s.id} value={s.id}>
+                  {s.name}{s.state === 'active' ? ' ★' : ''}
+                </option>
+              ))}
+            </select>
           </div>
         )}
 
@@ -102,9 +135,7 @@ export default function App() {
           <div className="main-content">
 
             {/* Sprint title */}
-            <SprintHeader sprint={sprint} loading={sprintLoading} />
-
-            {sprintError && <div className="error">Failed to load sprint: {sprintError}</div>}
+            <SprintHeader sprint={sprint} loading={sprintsLoading} />
 
             {/* KPI cards */}
             <SprintKPIs burndownData={burndownData} issues={issues} />
@@ -117,13 +148,6 @@ export default function App() {
             />
 
             {/* Issue tree */}
-            {!issuesFetched && !issuesLoading && (
-              <div className="load-issues-wrap">
-                <button className="load-issues-btn" onClick={fetchIssues}>
-                  Load stories &amp; subtasks
-                </button>
-              </div>
-            )}
             <IssueTree
               issues={issues}
               loading={issuesLoading}

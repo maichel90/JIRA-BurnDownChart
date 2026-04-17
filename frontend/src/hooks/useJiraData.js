@@ -50,6 +50,30 @@ export function useBoards(projectKey) {
   return { boards, loading, error };
 }
 
+export function useSprints(boardId) {
+  const [sprints, setSprints] = useState([]);
+  const [loading, setLoading] = useState(false);
+  const [error, setError] = useState(null);
+
+  useEffect(() => {
+    if (!boardId) { setSprints([]); return; }
+    setLoading(true);
+    setError(null);
+    setSprints([]);
+
+    fetch(`${API}/api/boards/${boardId}/sprints`)
+      .then((res) => {
+        if (!res.ok) throw new Error(`HTTP ${res.status}`);
+        return res.json();
+      })
+      .then(setSprints)
+      .catch((e) => setError(e.message))
+      .finally(() => setLoading(false));
+  }, [boardId]);
+
+  return { sprints, loading, error };
+}
+
 export function useActiveSprint(boardId) {
   const [sprint, setSprint] = useState(null);
   const [loading, setLoading] = useState(false);
@@ -79,33 +103,24 @@ export function useSprintIssues(sprintId) {
   const [issues, setIssues] = useState([]);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState(null);
-  const [fetched, setFetched] = useState(false);
 
-  // Reset when sprint changes so the button re-appears
   useEffect(() => {
-    setIssues([]);
-    setFetched(false);
-    setError(null);
-  }, [sprintId]);
-
-  const fetchIssues = useCallback(async () => {
-    if (!sprintId) return;
+    if (!sprintId) { setIssues([]); return; }
     setLoading(true);
     setError(null);
     setIssues([]);
-    try {
-      const res = await fetch(`${API}/api/sprint/${sprintId}/issues`);
-      if (!res.ok) throw new Error(`HTTP ${res.status}`);
-      setIssues(await res.json());
-      setFetched(true);
-    } catch (e) {
-      setError(e.message);
-    } finally {
-      setLoading(false);
-    }
+
+    fetch(`${API}/api/sprint/${sprintId}/issues`)
+      .then((res) => {
+        if (!res.ok) throw new Error(`HTTP ${res.status}`);
+        return res.json();
+      })
+      .then(setIssues)
+      .catch((e) => setError(e.message))
+      .finally(() => setLoading(false));
   }, [sprintId]);
 
-  return { issues, loading, error, fetched, fetchIssues };
+  return { issues, loading, error };
 }
 
 export function useBurndown(sprintId, refreshToken) {
