@@ -13,15 +13,10 @@ const STATUS_COLORS = {
   new: '#6b778c',
 };
 
-function StatusBadge({ category, label, hasResolutionDate }) {
+function StatusBadge({ category, label }) {
   const color = STATUS_COLORS[category] ?? STATUS_COLORS.new;
-  const bg = hasResolutionDate
-    ? category === 'done'          ? '#e3fcef'
-    : category === 'indeterminate' ? '#deebff'
-    : '#f4f5f7'
-    : 'transparent';
   return (
-    <span className="status-badge" style={{ color, borderColor: color, background: bg }}>
+    <span className="status-badge" style={{ color, borderColor: color }}>
       {label}
     </span>
   );
@@ -44,7 +39,7 @@ function StoryRow({ story }) {
         </span>
         <span className="issue-key">{story.key}</span>
         <span className="issue-summary">{story.summary}</span>
-        <StatusBadge category={story.statusCategory} label={story.status} hasResolutionDate={false} />
+        <StatusBadge category={story.statusCategory} label={story.status} />
         {isCreatedToday(story.created) && <span className="new-today-badge">new today</span>}
         {total > 0 && (
           <span className="subtask-count">{doneCount}/{total} subtasks</span>
@@ -60,11 +55,7 @@ function StoryRow({ story }) {
             <div key={sub.key} className="subtask-row">
               <span className="issue-key subtask-key">{sub.key}</span>
               <span className="issue-summary">{sub.summary}</span>
-              <StatusBadge
-                category={sub.statusCategory}
-                label={sub.status}
-                hasResolutionDate={!!sub.resolutiondate}
-              />
+              <StatusBadge category={sub.statusCategory} label={sub.status} />
               {isCreatedToday(sub.created) && <span className="new-today-badge">new today</span>}
               {sub.resolutiondate && (
                 <span className="resolution-date">
